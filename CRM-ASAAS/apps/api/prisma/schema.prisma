@@ -1,0 +1,333 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Banco: MySQL 8. Para usar PostgreSQL, troque o provider para "postgresql"
+// e ajuste a DATABASE_URL.
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Periodicidade {
+  MENSAL
+  TRIMESTRAL
+  SEMESTRAL
+  ANUAL
+}
+
+enum StatusCliente {
+  AGUARDANDO_PAGAMENTO
+  ATIVO
+  INADIMPLENTE
+  CANCELADO
+}
+
+enum MetodoPagamento {
+  PIX
+  CARTAO_CREDITO
+  BOLETO
+  // "Pergunte ao cliente" no Asaas (UNDEFINED): o cliente escolhe na fatura
+  INDEFINIDO
+}
+
+enum StatusCobranca {
+  PENDENTE
+  PAGA
+  VENCIDA
+  ESTORNADA
+  CANCELADA
+}
+
+enum PerfilUsuario {
+  ADMIN
+  OPERADOR
+}
+
+model Produto {
+  id        String   @id @default(uuid())
+  nome      String
+  slug      String   @unique
+  planos    Plano[]
+  createdAt DateTime @default(now())
+}
+
+model Plano {
+  id            String        @id @default(uuid())
+  nome          String
+  descricao     String?       @db.Text
+  valor         Decimal       @db.Decimal(10, 2)
+  periodicidade Periodicidade @default(MENSAL)
+  ativo         Boolean       @default(true)
+  produtoId     String
+  produto       Produto       @relation(fields: [produtoId], references: [id])
+  clientes      Cliente[]
+  assinaturas   Assinatura[]
+  mapeamentos   MapeamentoPlano[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Cliente {
+  id              String        @id @default(uuid())
+  nome            String
+  email           String
+  // CPF (11) ou CNPJ (14) só com dígitos
+  cpfCnpj         String?       @unique
+  telefone        String?
+  celular         String?
+  cep             String?
+  endereco        String?
+  numero          String?
+  complemento     String?
+  bairro          String?
+  cidade          String?
+  uf              String?
+  observacoes     String?       @db.Text
+  // grupo do cliente no Asaas (groupName). O Asaas não devolve esse dado na consulta, então fica guardado aqui.
+  grupoAsaas      String?
+  // de onde veio o cliente (lista em empresa/empresa.json → "origens")
+  origem          String?
+  // quem fez a venda (o vendedor não precisa ter login no CRM)
+  vendedor        String?
+  status          StatusCliente @default(AGUARDANDO_PAGAMENTO)
+  // plano é definido ao criar a assinatura; cliente pode existir sem plano
+  planoId         String?
+  plano           Plano?        @relation(fields: [planoId], references: [id])
+  asaasCustomerId String?       @unique
+  // data do primeiro pagamento confirmado
+  ativadoEm       DateTime?
+  canceladoEm     DateTime?
+  // cancelamento do plano (o cliente continua no Asaas, sem assinaturas)
+  motivoCancelamento  String?
+  detalheCancelamento String?  @db.Text
+  canceladoPor        String?
+  // removido no Asaas (pode ser restaurado)
+  removidoEm      DateTime?
+  cobrancas       Cobranca[]
+  assinaturas     Assinatura[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status])
+  @@index([removidoEm])
+  @@index([createdAt])
+  @@index([origem])
+  @@index([vendedor])
+  @@index([motivoCancelamento])
+}
+
+model Cobranca {
+  id             String          @id @default(uuid())
+  clienteId      String
+  cliente        Cliente         @relation(fields: [clienteId], references: [id])
+  asaasPaymentId String?         @unique
+  valor          Decimal         @db.Decimal(10, 2)
+  metodo         MetodoPagamento
+  status         StatusCobranca  @default(PENDENTE)
+  vencimento     DateTime
+  pagaEm         DateTime?
+  descricao      String?         @db.Text
+  // link da fatura no Asaas (invoiceUrl), para enviar ao cliente
+  linkFatura     String?         @db.Text
+  // assinatura do Asaas que gerou a cobrança (sub_...)
+  asaasAssinaturaId String?
+  // parcelamento do Asaas (ins_...) e número da parcela, quando a cobrança for parcelada
+  asaasParcelamentoId String?
+  parcela        Int?
+  // quando o cliente abriu a fatura (link) e o boleto, segundo o Asaas (último acesso registrado)
+  faturaVistaEm  DateTime?
+  boletoVistoEm  DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([status, vencimento])
+  @@index([vencimento])
+  @@index([asaasAssinaturaId])
+  @@index([asaasParcelamentoId])
+}
+
+model Usuario {
+  id               String        @id @default(uuid())
+  nome             String
+  email            String        @unique
+  perfil           PerfilUsuario @default(OPERADOR)
+  ativo            Boolean       @default(true)
+  // hash scrypt da senha; null = usuário ainda sem senha (não consegue entrar)
+  senhaHash        String?
+  // true = precisa trocar a senha no próximo login (senha temporária)
+  trocarSenha      Boolean       @default(true)
+  tentativasFalhas Int           @default(0)
+  bloqueadoAte     DateTime?
+  ultimoLoginEm    DateTime?
+  sessoes          Sessao[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @default(now()) @updatedAt
+}
+
+// Sessão de login. O cookie guarda o token; aqui fica só o HMAC dele (AUTH_SECRET).
+model Sessao {
+  id          String   @id @default(uuid())
+  tokenHash   String   @unique
+  usuarioId   String
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  ip          String?
+  userAgent   String?  @db.Text
+  expiraEm    DateTime
+  ultimoUsoEm DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([usuarioId])
+}
+
+// Log de tudo que chega das integrações (Asaas hoje, outras APIs depois)
+model WebhookEvento {
+  id           String    @id @default(uuid())
+  provedor     String
+  evento       String
+  externoId    String?
+  payload      Json
+  processadoEm DateTime?
+  erro         String?   @db.Text
+  createdAt    DateTime  @default(now())
+
+  @@index([provedor, evento])
+}
+
+// Registro de quem fez o quê (alterações no CRM e no Asaas)
+model Auditoria {
+  id         String   @id @default(uuid())
+  usuarioId  String?
+  usuario    String?
+  acao       String
+  entidade   String
+  entidadeId String?
+  detalhes   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entidade, entidadeId])
+  @@index([createdAt])
+}
+
+// Histórico das sincronizações Asaas → CRM
+model SincronizacaoAsaas {
+  id          String    @id @default(uuid())
+  iniciadaEm  DateTime  @default(now())
+  concluidaEm DateTime?
+  // EXECUTANDO | CONCLUIDA | FALHOU
+  situacao    String
+  usuario     String?
+  resumo      Json?
+  erro        String?   @db.Text
+}
+
+// Assinatura (recorrência) do Asaas. Um cliente pode ter várias.
+model Assinatura {
+  id                  String          @id @default(uuid())
+  asaasSubscriptionId String          @unique
+  clienteId           String
+  cliente             Cliente         @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  // plano do CRM (definido pelo mapeamento da descrição)
+  planoId             String?
+  plano               Plano?          @relation(fields: [planoId], references: [id])
+  descricao           String?         @db.Text
+  // descrição normalizada, usada no mapeamento (minúsculas, sem acento, espaços simples)
+  chaveDescricao      String          @db.VarChar(191)
+  valor               Decimal         @db.Decimal(10, 2)
+  // ciclo do Asaas: WEEKLY, BIWEEKLY, MONTHLY, BIMONTHLY, QUARTERLY, SEMIANNUALLY, YEARLY
+  ciclo               String
+  metodo              MetodoPagamento
+  // ACTIVE | INACTIVE | EXPIRED
+  situacao            String
+  proximoVencimento   DateTime?
+  fimEm               DateTime?
+  removida            Boolean         @default(false)
+  criadaEm            DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@index([clienteId])
+  @@index([chaveDescricao])
+  @@index([situacao])
+}
+
+// "Descrição da assinatura no Asaas" → plano do CRM. Confirmado pelo administrador.
+model MapeamentoPlano {
+  id             String   @id @default(uuid())
+  chaveDescricao String   @unique @db.VarChar(191)
+  planoId        String
+  plano          Plano    @relation(fields: [planoId], references: [id])
+  usuario        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// Padrões de multa, juros e desconto usados ao criar assinaturas e cobranças pelo CRM.
+// Linha única (id "padrao"). Alterado em Gestão → Padrões de cobrança.
+model ConfiguracaoCobranca {
+  id                 String   @id @default("padrao")
+  // true = o CRM não envia multa/juros e o Asaas aplica a configuração da própria conta
+  usarPadraoAsaas    Boolean  @default(true)
+  // multa por atraso (% do valor, máx. 2%)
+  multaPercentual    Decimal  @default(2) @db.Decimal(5, 2)
+  // juros por atraso (% ao mês, máx. 1%)
+  jurosMensal        Decimal  @default(1) @db.Decimal(5, 2)
+  // desconto para pagamento até X dias antes do vencimento (0 = sem desconto)
+  descontoPercentual Decimal  @default(0) @db.Decimal(5, 2)
+  descontoDias       Int      @default(0)
+  // grupo do Asaas sugerido no cadastro de clientes novos
+  grupoClientePadrao String?
+  usuario            String?
+  updatedAt          DateTime @default(now()) @updatedAt
+}
+
+// Padrão dos avisos automáticos do Asaas (e-mail, SMS, WhatsApp, voz), salvo a partir de um cliente modelo.
+// Linha única (id "padrao"). Aplicado a clientes novos criados pelo CRM e, sob demanda, a todos.
+model ConfiguracaoNotificacoes {
+  id          String   @id @default("padrao")
+  // lista de { evento, ordem, enabled, scheduleOffset, email, sms, whatsapp, voz }
+  regras      Json
+  // aplica automaticamente nos clientes criados pelo CRM
+  aplicarNovos Boolean @default(true)
+  // nome do cliente usado como modelo (só para exibir)
+  modelo      String?
+  usuario     String?
+  updatedAt   DateTime @default(now()) @updatedAt
+}
+
+// Extrato da conta Asaas (entradas, taxas, transferências...). Importado de /financialTransactions.
+model LancamentoAsaas {
+  id             String   @id @default(uuid())
+  asaasId        String   @unique
+  // dia do lançamento no extrato
+  data           DateTime
+  // tipo do Asaas: PAYMENT_RECEIVED, PAYMENT_FEE, PAYMENT_SMS_NOTIFICATION_FEE, TRANSFER...
+  tipo           String
+  // negativo = saída (taxa, transferência); positivo = entrada
+  valor          Decimal  @db.Decimal(12, 2)
+  descricao      String?  @db.Text
+  asaasPaymentId String?
+  createdAt      DateTime @default(now())
+
+  @@index([data])
+  @@index([tipo, data])
+}
+
+// Despesas da empresa lançadas à mão (aluguel, salários, fornecedores...). Só administradores.
+model Despesa {
+  id         String   @id @default(uuid())
+  descricao  String
+  categoria  String
+  valor      Decimal  @db.Decimal(12, 2)
+  // data da despesa (competência usada nos gráficos)
+  data       DateTime
+  observacao String?  @db.Text
+  // despesas criadas juntas com "repetir por N meses" compartilham o mesmo grupo
+  recorrencia String?
+  usuario    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([data])
+  @@index([categoria])
+}

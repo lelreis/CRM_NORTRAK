@@ -1,0 +1,122 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Tema — tokens no formato do shadcn/ui.
+   Estes são os valores padrão. As cores da marca vêm de empresa/empresa.json
+   e são aplicadas por cima no app/layout.tsx (lib/tema.ts calcula os tons). */
+
+:root {
+  --radius: 0.75rem;
+
+  --background: #f6f5fb;
+  --foreground: #1b173d;
+  --card: #ffffff;
+  --card-foreground: #1b173d;
+  --popover: #ffffff;
+  --popover-foreground: #1b173d;
+
+  /* lilás um tom mais escuro que o da marca para passar contraste com texto branco */
+  --primary: #5a46d6;
+  --primary-foreground: #ffffff;
+  --secondary: #efedf7;
+  --secondary-foreground: #1b173d;
+  --muted: #efedf7;
+  --muted-foreground: #5e5a78;
+  --accent: #eeebff;
+  --accent-foreground: #4b39c7;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #e7e4f3;
+  --input: #dcd8ee;
+  --ring: #7f6cf6;
+
+  --success: #e3f4f2;
+  --success-foreground: #1b6670;
+  --warning: #fdf1dc;
+  --warning-foreground: #7a4f00;
+  --info: #e6f1fb;
+  --info-foreground: #1e5a8c;
+
+  --brand-lilas: #7f6cf6;
+  --brand-noite: #1b173d;
+  --brand-teal: #27838d;
+  --brand-claro: #c9c4e8;
+  --brand-suave: #b3a8ff;
+  --brand-destaque-claro: #8eebdd;
+  --chart-grade: #efedf7;
+
+  --chart-1: #5a46d6;
+  --chart-2: #27838d;
+  --chart-3: #e08a3c;
+
+  --sidebar: #1b173d;
+  --sidebar-foreground: #c9c4e8;
+  --sidebar-primary: #7f6cf6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgb(127 108 246 / 0.3);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-muted: #9c96c4;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-brand-lilas: var(--brand-lilas);
+  --color-brand-noite: var(--brand-noite);
+  --color-brand-teal: var(--brand-teal);
+  --color-brand-claro: var(--brand-claro);
+  --color-brand-suave: var(--brand-suave);
+  --color-brand-destaque-claro: var(--brand-destaque-claro);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-muted: var(--sidebar-muted);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "nome": "CRM Asaas",
+  "nomeCurto": "CRM Asaas",
+  "descricao": "Clientes, assinaturas e cobranças do Asaas em um só lugar.",
+  "emailExemplo": "voce@suaempresa.com.br",
+  "cores": {
+    "principal": "#7F6CF6",
+    "escura": "#1B173D",
+    "destaque": "#27838D"
+  },
+  "origens": [
+    "BASE INTERNA",
+    "GOOGLE ADS",
+    "INDICAÇÃO",
+    "META ADS",
+    "PROSPECÇÃO ATIVA",
+    "REDES SOCIAIS",
+    "SITE",
+    "OUTROS"
+  ],
+  "motivosCancelamento": [
+    "Desistência",
+    "Sem condições financeiras",
+    "Mudou para a concorrência",
+    "Insatisfeito com o serviço",
+    "Outro"
+  ]
+}
