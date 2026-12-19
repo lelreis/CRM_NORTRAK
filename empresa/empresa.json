@@ -1,12 +1,12 @@
 {
-  "nome": "CRM Asaas",
-  "nomeCurto": "CRM Asaas",
-  "descricao": "Clientes, assinaturas e cobranças do Asaas em um só lugar.",
-  "emailExemplo": "voce@suaempresa.com.br",
+  "nome": "Nortrak Rastreamento Veicular",
+  "nomeCurto": "Nortrak",
+  "descricao": "Clientes, vendas e cobranças da Nortrak em um só lugar.",
+  "emailExemplo": "voce@nortrak.com.br",
   "cores": {
-    "principal": "#7F6CF6",
-    "escura": "#1B173D",
-    "destaque": "#27838D"
+    "principal": "#C12424",
+    "escura": "#111113",
+    "destaque": "#6B7280"
   },
   "origens": [
     "BASE INTERNA",
@@ -19,10 +19,14 @@
     "OUTROS"
   ],
   "motivosCancelamento": [
-    "Desistência",
+    "Vendeu o veículo",
+    "Veículo roubado ou com perda total",
     "Sem condições financeiras",
+    "Inadimplência",
     "Mudou para a concorrência",
+    "Problema no equipamento",
     "Insatisfeito com o serviço",
+    "Desistência",
     "Outro"
   ]
 }
