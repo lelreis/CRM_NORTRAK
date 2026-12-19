@@ -45,7 +45,7 @@ export function empresa(): Empresa {
 }
 
 /** Arquivo de logo da empresa (logo.svg ou logo.png), se existir. */
-export function arquivoMarca(nome: "logo" | "favicon") {
+export function arquivoMarca(nome: "logo" | "favicon" | "marca-dagua") {
   const pasta = pastaEmpresa();
   for (const ext of ["svg", "png", "webp", "jpg"]) {
     const p = resolve(pasta, `${nome}.${ext}`);

@@ -9,8 +9,14 @@ export function AuthLayout({ titulo, descricao, children }: { titulo: string; de
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="relative hidden overflow-hidden bg-brand-noite p-12 text-white lg:flex lg:flex-col">
-        <LogoEmpresa />
-        <div className="mt-auto max-w-sm">
+        {/* Marca d'água: empresa/marca-dagua.svg (ou .png). Sem o arquivo, o fundo fica liso. */}
+        <div
+          className="pointer-events-none absolute -bottom-8 -right-20 h-[680px] max-h-[75%] w-[480px] bg-contain bg-center bg-no-repeat opacity-[0.07]"
+          style={{ backgroundImage: "url(/marca/marca-dagua)" }}
+          aria-hidden="true"
+        />
+        <LogoEmpresa className="relative [&_img]:h-24 [&_img]:max-w-80" />
+        <div className="relative mt-auto max-w-sm">
           <div className="mb-6 h-12 w-0.5 bg-brand-teal" aria-hidden="true" />
           <p className="font-serif text-4xl leading-tight">
             Painel <span className="font-semibold">administrativo</span>

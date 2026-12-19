@@ -7,7 +7,7 @@ const TIPOS: Record<string, string> = { svg: "image/svg+xml", png: "image/png", 
 export async function GET(_req: Request, { params }: { params: Promise<{ arquivo: string }> }) {
   const { arquivo } = await params;
   const nome = arquivo.replace(/\.[a-z]+$/, "");
-  if (nome !== "logo" && nome !== "favicon") return new Response("Não encontrado", { status: 404 });
+  if (nome !== "logo" && nome !== "favicon" && nome !== "marca-dagua") return new Response("Não encontrado", { status: 404 });
 
   const a = arquivoMarca(nome) ?? (nome === "favicon" ? arquivoMarca("logo") : null);
   const cabecalhos = { "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" };
@@ -16,7 +16,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ arquivo
       headers: { ...cabecalhos, "Content-Type": TIPOS[a.ext]!, ...(a.ext === "svg" ? { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" } : {}) },
     });
   }
-  if (nome === "logo") return new Response("Sem logo", { status: 404 });
+  if (nome !== "favicon") return new Response("Sem arquivo", { status: 404 });
 
   const e = empresa();
   const inicial = (e.nomeCurto.trim()[0] ?? "C").toUpperCase().replace(/[<>&"']/g, "");

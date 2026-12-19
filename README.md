@@ -62,15 +62,23 @@ cp apps/api/.env.example apps/api/.env               # banco, AUTH_SECRET, WEB_O
 cp apps/api/.env.asaas.example apps/api/.env.asaas   # chave e token do Asaas
 cp apps/web/.env.example apps/web/.env.local
 #    edite empresa/empresa.json e coloque a logo (opcional)
+#    no apps/api/.env, confira DB_PORT, DB_PASSWORD e DB_NAME (um banco por empresa!)
 
-# 4. Tabelas
-npm run db:migrate -- --name init     # só na primeira vez, cria a pasta prisma/migrations
-#    nas próximas instalações (com a pasta migrations já no Git): npm run db:deploy
+# 4. Gerar os segredos (rode 2 vezes, um código para cada)
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+#    1º código: AUTH_SECRET no apps/api/.env
+#    2º código: ASAAS_WEBHOOK_TOKEN no apps/api/.env.asaas
 
-# 5. Primeiro administrador (mostra uma senha temporária)
+# 5. Tabelas
+#    se a pasta apps/api/prisma/migrations JÁ existe:
+npm run db:deploy
+#    se NÃO existe (só na primeira vez):
+npm run db:migrate       # quando pedir o nome, digite: init
+
+# 6. Primeiro administrador (mostra uma senha temporária)
 npm run admin:criar -- admin@empresa.com.br "Nome do Administrador"
 
-# 6. Rodar (desenvolvimento)
+# 7. Rodar (desenvolvimento)
 npm run dev
 ```
 
