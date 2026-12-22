@@ -21,6 +21,7 @@ import { assinaturaRoutes } from "./routes/assinaturas.js";
 import { notificacaoRoutes } from "./routes/notificacoes.js";
 import { faturamentoRoutes } from "./routes/faturamento.js";
 import { exportarRoutes } from "./routes/exportar.js";
+import { softruckRoutes } from "./routes/softruck.js";
 
 const app = Fastify({
   logger: { level: "info", redact: ["req.headers.cookie", "req.headers[\"asaas-access-token\"]"] },
@@ -99,6 +100,7 @@ await app.register(
     await api.register(notificacaoRoutes);
     await api.register(faturamentoRoutes);
     await api.register(exportarRoutes);
+    await api.register(softruckRoutes);
   },
   { prefix: "/api" },
 );

@@ -34,6 +34,7 @@ import { ClienteFormDialog } from "./cliente-form";
 import { AssinaturaFormDialog, LinkCopiavel } from "./assinatura-form";
 import { CobrancaFormDialog } from "./cobranca-form";
 import { NotificacoesDialog } from "./notificacoes-dialog";
+import { RastreamentoCliente } from "@/components/rastreamento-cliente";
 import { Input, Label } from "@/components/ui/input";
 
 /** Botão "Novo cliente" do cabeçalho da página. */
@@ -294,6 +295,8 @@ function FichaCliente({ id, perfil, alterado, fechar }: { id: string; perfil: Pe
         {endereco && <div className="col-span-2"><dt className="text-xs text-muted-foreground">Endereço</dt><dd className="text-sm font-medium">{endereco}</dd></div>}
         {c.observacoes && <div className="col-span-2"><dt className="text-xs text-muted-foreground">Observações</dt><dd className="whitespace-pre-line text-sm">{c.observacoes}</dd></div>}
       </dl>
+
+      <RastreamentoCliente clienteId={c.id} />
 
       <section>
         <div className="mb-2.5 flex items-center justify-between gap-2">

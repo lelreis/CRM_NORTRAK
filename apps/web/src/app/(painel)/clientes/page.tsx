@@ -11,6 +11,7 @@ import { ErroApi, ExportarExcel, FiltroPill, PageHeader, carregar } from "@/comp
 import { ClientesTabela, NovoClienteBotao } from "./clientes-tabela";
 import { OrigemFiltro } from "./origem-filtro";
 import { SincronizarAsaas } from "@/components/sincronizar-asaas";
+import { SincronizarSoftruck } from "@/components/sincronizar-softruck";
 
 export const metadata: Metadata = { title: "Clientes" };
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader titulo="Clientes" descricao="Cadastro sincronizado com o Asaas: clientes, assinaturas e cobranças.">
         <SincronizarAsaas admin={eu.perfil === "ADMIN"} />
+        <SincronizarSoftruck admin={eu.perfil === "ADMIN"} />
         <Button variant="outline" asChild>
           <Link href="/clientes/asaas"><EyeIcon aria-hidden="true" />Consultar no Asaas</Link>
         </Button>
