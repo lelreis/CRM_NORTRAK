@@ -13,6 +13,7 @@ import { aplicarPadraoEmClienteNovo } from "../services/notificacoes.js";
 import { asaasConfig } from "../integrations/asaas/config.js";
 import { MOTIVOS_CANCELAMENTO, ORIGENS } from "../lib/opcoes-cliente.js";
 import { cancelarCliente, previaCancelamento } from "../services/cancelamento.js";
+import { anotar } from "../services/reativacao.js";
 
 // ---------- Validação ----------
 
@@ -47,6 +48,7 @@ const filtro = z.object({
   status: z.enum(["AGUARDANDO_PAGAMENTO", "ATIVO", "INADIMPLENTE", "CANCELADO"]).optional(),
   removidos: z.enum(["0", "1"]).default("0"),
   origem: z.enum(ORIGENS).optional(),
+  cobranca: z.enum(["ASAAS", "EXTERNA"]).optional(),
   ...paginacaoQuery,
 });
 
@@ -69,8 +71,8 @@ async function conflitoDocumento(cpfCnpj: string, exceto?: string) {
 export async function clienteRoutes(app: FastifyInstance) {
   // ---------- GET lista ----------
   app.get("/clientes", async (req) => {
-    const { busca, status, removidos, origem, pagina, porPagina } = filtro.parse(req.query);
-    const where: Prisma.ClienteWhereInput = { status, origem, removidoEm: removidos === "1" ? { not: null } : null };
+    const { busca, status, removidos, origem, cobranca, pagina, porPagina } = filtro.parse(req.query);
+    const where: Prisma.ClienteWhereInput = { status, origem, cobranca, removidoEm: removidos === "1" ? { not: null } : null };
     if (busca) {
       const dig = soDigitos(busca);
       // No MySQL a comparação já ignora maiúsculas/minúsculas (collation padrão)
@@ -80,11 +82,11 @@ export async function clienteRoutes(app: FastifyInstance) {
         ...(dig.length >= 3 ? [{ cpfCnpj: { contains: dig } }] : []),
       ];
     }
-    const [lista, total, contagem, qtdRemovidos] = await Promise.all([
+    const [lista, total, contagem, qtdRemovidos, porCobranca] = await Promise.all([
       prisma.cliente.findMany({
         where,
         select: {
-          id: true, nome: true, email: true, cpfCnpj: true, status: true,
+          id: true, nome: true, email: true, cpfCnpj: true, status: true, cobranca: true,
           asaasCustomerId: true, removidoEm: true, createdAt: true, origem: true, vendedor: true,
           plano: { select: { nome: true, produto: { select: { nome: true } } } },
         },
@@ -94,17 +96,20 @@ export async function clienteRoutes(app: FastifyInstance) {
       prisma.cliente.count({ where }),
       prisma.cliente.groupBy({ by: ["status"], where: { removidoEm: null }, _count: true }),
       prisma.cliente.count({ where: { removidoEm: { not: null } } }),
+      prisma.cliente.groupBy({ by: ["cobranca"], where: { removidoEm: null }, _count: true }),
     ]);
     return {
       ...metaPagina(pagina, porPagina, total),
       contagem: Object.fromEntries(contagem.map((c) => [c.status, c._count])),
       removidos: qtdRemovidos,
+      cobranca: Object.fromEntries(porCobranca.map((c) => [c.cobranca, c._count])),
       clientes: lista.map((c) => ({
         id: c.id,
         nome: c.nome,
         email: c.email,
         cpfCnpj: c.cpfCnpj,
         status: c.status,
+        cobranca: c.cobranca,
         plano: c.plano?.nome ?? null,
         produto: c.plano?.produto.nome ?? null,
         asaasCustomerId: c.asaasCustomerId,
@@ -243,7 +248,7 @@ export async function clienteRoutes(app: FastifyInstance) {
     const ext = await pagamentos.criarCliente({ ...c, cpfCnpj: c.cpfCnpj, grupo: c.grupoAsaas, referenciaInterna: c.id });
     const cliente = await prisma.cliente.update({
       where: { id: c.id },
-      data: { asaasCustomerId: ext.id, cidade: ext.cidade ?? c.cidade, uf: ext.uf ?? c.uf },
+      data: { asaasCustomerId: ext.id, cobranca: "ASAAS", cidade: ext.cidade ?? c.cidade, uf: ext.uf ?? c.uf },
     });
     await auditar(req, "cliente.enviar-asaas", "Cliente", c.id, { asaasCustomerId: ext.id });
     if (asaasConfig.ASAAS_NOTIFICACOES) {
@@ -291,6 +296,23 @@ export async function clienteRoutes(app: FastifyInstance) {
     const r = await cancelarCliente(req.params.id, d, req.usuario?.email);
     await auditar(req, "cliente.cancelar", "Cliente", req.params.id, { ...d, ...r });
     return r;
+  });
+
+  // ---------- Cliente de cobrança externa: reativar (somente admin) ----------
+  // Cliente externo não tem assinatura no Asaas, então o status é manual: volta direto para Ativo.
+  app.post<{ Params: { id: string } }>("/clientes/:id/reativar-externo", { preHandler: somenteAdmin }, async (req, reply) => {
+    const c = await prisma.cliente.findUnique({ where: { id: req.params.id } });
+    if (!c) return reply.code(404).send({ erro: "Cliente não encontrado" });
+    if (c.cobranca !== "EXTERNA") return reply.code(409).send({ erro: "Só para clientes de cobrança externa. Clientes do Asaas voltam com uma nova assinatura." });
+    if (c.removidoEm) return reply.code(409).send({ erro: "Cliente removido. Restaure o cadastro antes." });
+    if (c.status !== "CANCELADO") return reply.code(409).send({ erro: "O cliente não está cancelado." });
+    const { observacoes } = await anotar(c, "REATIVADO");
+    const cliente = await prisma.cliente.update({
+      where: { id: c.id },
+      data: { status: "ATIVO", canceladoEm: null, motivoCancelamento: null, detalheCancelamento: null, canceladoPor: null, observacoes },
+    });
+    await auditar(req, "cliente.reativar-externo", "Cliente", c.id, {});
+    return cliente;
   });
 
   // ---------- POST restaurar (somente admin) ----------

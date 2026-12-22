@@ -1,6 +1,7 @@
 // Softruck (rastreamento): importação manual e dados de rastreamento da ficha do cliente.
 // Só LEITURA na Softruck. O CRM não envia comandos aos rastreadores (decisão do projeto).
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { somenteAdmin } from "../auth/plugin.js";
 import { auditar } from "../lib/auditoria.js";
@@ -109,5 +110,69 @@ export async function softruckRoutes(app: FastifyInstance) {
       })),
       usuarios: usuariosLista.map((u) => ({ id: u.id, nome: u.nome, login: u.username ?? u.email, ativo: !u.inativoEm })),
     };
+  });
+
+  /** Cadastros da Softruck que ainda não têm cliente no CRM (para trazer como cobrança externa). */
+  app.get("/softruck/sem-cliente", { preHandler: somenteAdmin }, async () => {
+    const principais = (await prisma.softruckEmpresa.findMany({ where: { principal: true, removidoEm: null }, select: { id: true } })).map((e) => e.id);
+    const [empresas, usuarios, veiculos, acessos] = await Promise.all([
+      prisma.softruckEmpresa.findMany({ where: { principal: false, removidoEm: null, clienteId: null }, orderBy: { nome: "asc" } }),
+      prisma.softruckUsuario.findMany({ where: { empresaId: { in: principais }, removidoEm: null, clienteId: null }, orderBy: { nome: "asc" } }),
+      prisma.softruckVeiculo.groupBy({ by: ["empresaId"], where: { removidoEm: null }, _count: true }),
+      prisma.softruckVeiculoUsuario.groupBy({ by: ["usuarioId"], _count: true }),
+    ]);
+    const docs = [...empresas.map((e) => e.cnpj), ...usuarios.map((u) => u.cpf)].filter((d): d is string => !!d);
+    const jaNoCrm = new Set(
+      (await prisma.cliente.findMany({ where: { cpfCnpj: { in: docs } }, select: { cpfCnpj: true } })).map((c) => c.cpfCnpj),
+    );
+    const veicEmp = new Map(veiculos.map((v) => [v.empresaId, v._count]));
+    const veicUsu = new Map(acessos.map((a) => [a.usuarioId, a._count]));
+    return {
+      empresas: empresas.map((e) => ({
+        id: e.id, nome: e.fantasia ?? e.nome, documento: e.cnpj, email: e.email,
+        veiculos: veicEmp.get(e.id) ?? 0, conflito: !!e.cnpj && jaNoCrm.has(e.cnpj),
+      })),
+      usuarios: usuarios.map((u) => ({
+        id: u.id, nome: u.nome, documento: u.cpf, email: u.email,
+        veiculos: veicUsu.get(u.id) ?? 0, conflito: !!u.cpf && jaNoCrm.has(u.cpf),
+      })),
+    };
+  });
+
+  /** Cria no CRM, como cobrança EXTERNA, os cadastros escolhidos. Não altera nada na Softruck nem no Asaas. */
+  app.post("/softruck/criar-clientes", { preHandler: somenteAdmin }, async (req) => {
+    const { empresas, usuarios } = z
+      .object({ empresas: z.array(z.string()).max(500).default([]), usuarios: z.array(z.string()).max(500).default([]) })
+      .parse(req.body);
+    const nota = "Trazido da Softruck (cobrança externa).";
+    let criados = 0;
+    const pulados: string[] = [];
+
+    const criar = async (d: { nome: string; email: string | null; documento: string | null; celular: string | null }) => {
+      if (d.documento && (await prisma.cliente.findUnique({ where: { cpfCnpj: d.documento }, select: { id: true } }))) {
+        pulados.push(`${d.nome}: já existe um cliente com esse CPF/CNPJ`);
+        return null;
+      }
+      const c = await prisma.cliente.create({
+        data: {
+          nome: d.nome, email: d.email ?? "", cpfCnpj: d.documento,
+          celular: d.celular && /^\d{10,11}$/.test(d.celular.replace(/\D/g, "")) ? d.celular.replace(/\D/g, "") : null,
+          cobranca: "EXTERNA", status: "ATIVO", observacoes: nota,
+        },
+      });
+      criados++;
+      return c.id;
+    };
+
+    for (const e of await prisma.softruckEmpresa.findMany({ where: { id: { in: empresas }, principal: false, clienteId: null, removidoEm: null } })) {
+      const id = await criar({ nome: e.fantasia ?? e.nome, email: e.email, documento: e.cnpj, celular: null });
+      if (id) await prisma.softruckEmpresa.update({ where: { id: e.id }, data: { clienteId: id } });
+    }
+    for (const u of await prisma.softruckUsuario.findMany({ where: { id: { in: usuarios }, clienteId: null, removidoEm: null } })) {
+      const id = await criar({ nome: u.nome, email: u.email, documento: u.cpf, celular: u.telefone });
+      if (id) await prisma.softruckUsuario.update({ where: { id: u.id }, data: { clienteId: id } });
+    }
+    await auditar(req, "softruck.criar-clientes", "Cliente", null, { criados, pulados: pulados.length });
+    return { criados, pulados };
   });
 }

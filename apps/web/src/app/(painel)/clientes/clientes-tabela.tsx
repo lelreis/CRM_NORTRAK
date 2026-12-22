@@ -97,7 +97,8 @@ export function ClientesTabela({ clientes, perfil }: { clientes: ClienteLista[];
               <TableCell>
                 <div className="flex flex-col gap-1">
                   {c.removidoEm ? <Badge variant="secondary">Removido</Badge> : <StatusClienteBadge status={c.status} />}
-                  {!c.asaasCustomerId && !c.removidoEm && <Badge variant="warning">Fora do Asaas</Badge>}
+                  {!c.removidoEm && c.cobranca === "EXTERNA" && <Badge variant="info">Cobrança externa</Badge>}
+                  {!c.asaasCustomerId && !c.removidoEm && c.cobranca !== "EXTERNA" && <Badge variant="warning">Fora do Asaas</Badge>}
                 </div>
               </TableCell>
               <TableCell>
@@ -237,6 +238,8 @@ function FichaCliente({ id, perfil, alterado, fechar }: { id: string; perfil: Pe
         {c.plano && <ProdutoBadge nome={c.plano.produto.nome} />}
         {c.asaasCustomerId ? (
           <Badge variant="success" title="ID do cliente no Asaas"><CheckIcon aria-hidden="true" />Asaas · {c.asaasCustomerId}</Badge>
+        ) : c.cobranca === "EXTERNA" ? (
+          <Badge variant="info" title="Paga por fora do Asaas: não entra no MRR, na inadimplência nem no faturamento">Cobrança externa</Badge>
         ) : (
           <Badge variant="warning">Fora do Asaas</Badge>
         )}
@@ -251,12 +254,26 @@ function FichaCliente({ id, perfil, alterado, fechar }: { id: string; perfil: Pe
           <Button size="sm" variant="outline" onClick={() => setNotificacoes(true)}><BellIcon aria-hidden="true" />Notificações</Button>
         )}
         {!removido && !c.asaasCustomerId && (
-          <Button size="sm" disabled={ocupado} onClick={() => acao(() => enviar(`/clientes/${c.id}/enviar-asaas`, "POST"), "Cliente enviado ao Asaas.")}>
-            <CloudUploadIcon aria-hidden="true" />Enviar ao Asaas
+          <Button
+            size="sm"
+            variant={c.cobranca === "EXTERNA" ? "outline" : "default"}
+            disabled={ocupado}
+            title={c.cobranca === "EXTERNA" ? "Passa a cobrar pelo Asaas: o cliente deixa de ser cobrança externa" : undefined}
+            onClick={() => {
+              if (c.cobranca === "EXTERNA" && !window.confirm(`Criar ${c.nome} no Asaas? Ele deixa de ser cobrança externa e passa a contar no MRR quando a assinatura for paga.`)) return;
+              acao(() => enviar(`/clientes/${c.id}/enviar-asaas`, "POST"), c.cobranca === "EXTERNA" ? "Cliente enviado ao Asaas. Agora ele é cobrado pelo Asaas: crie a assinatura." : "Cliente enviado ao Asaas.");
+            }}
+          >
+            <CloudUploadIcon aria-hidden="true" />{c.cobranca === "EXTERNA" ? "Passar a cobrar pelo Asaas" : "Enviar ao Asaas"}
           </Button>
         )}
         {cancelado && c.asaasCustomerId && (
           <Button size="sm" onClick={() => setAssinaturaForm("nova")}><RotateCcwIcon aria-hidden="true" />Reativar</Button>
+        )}
+        {cancelado && admin && !c.asaasCustomerId && c.cobranca === "EXTERNA" && (
+          <Button size="sm" disabled={ocupado} onClick={() => acao(() => enviar(`/clientes/${c.id}/reativar-externo`, "POST"), "Cliente reativado.")}>
+            <RotateCcwIcon aria-hidden="true" />Reativar
+          </Button>
         )}
         {admin && !removido && !cancelado && (
           <Button size="sm" variant="outline-destructive" onClick={() => setCancelandoPlano(true)}><BanIcon aria-hidden="true" />Cancelar plano</Button>

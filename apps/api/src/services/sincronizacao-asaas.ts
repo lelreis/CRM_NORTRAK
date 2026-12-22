@@ -143,7 +143,8 @@ async function upsertCliente(c: AsaasCustomerCompleto, p: Progresso, tocados: Se
   if (local) {
     await prisma.cliente.update({
       where: { id: local.id },
-      data: { ...dados, cpfCnpj: cpfFinal ?? local.cpfCnpj, asaasCustomerId: c.id, ...removido },
+      // estava como cobrança externa e foi achado no Asaas: passa a ser cliente Asaas
+      data: { ...dados, cpfCnpj: cpfFinal ?? local.cpfCnpj, asaasCustomerId: c.id, cobranca: "ASAAS", ...removido },
     });
     p.clientes.atualizados++;
     tocados.add(local.id);

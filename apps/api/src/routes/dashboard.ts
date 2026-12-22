@@ -21,7 +21,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
 
     // só os campos usados nos cálculos (evita trazer o cadastro inteiro de milhares de clientes)
     const clientes = await prisma.cliente.findMany({
-      where: { ativadoEm: { not: null } },
+      where: { ativadoEm: { not: null }, cobranca: "ASAAS" },
       select: {
         id: true, status: true, ativadoEm: true, canceladoEm: true,
         plano: { select: { valor: true, periodicidade: true } },
@@ -101,7 +101,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
 
     // cadastrados que ainda não pagaram a primeira cobrança
     const aguardando = await prisma.cliente.findMany({
-      where: { status: "AGUARDANDO_PAGAMENTO", removidoEm: null },
+      where: { status: "AGUARDANDO_PAGAMENTO", removidoEm: null, cobranca: "ASAAS" },
       include: { plano: { include: { produto: true } } },
       orderBy: { createdAt: "desc" },
       take: 5,

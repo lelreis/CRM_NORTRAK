@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EyeIcon, SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiServer as api, usuarioLogado } from "@/lib/api-server";
-import type { ClienteLista, Pagina, StatusCliente } from "@/lib/types";
+import type { ClienteLista, CobrancaCliente, Pagina, StatusCliente } from "@/lib/types";
 import { Paginacao } from "@/components/paginacao";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { ClientesTabela, NovoClienteBotao } from "./clientes-tabela";
 import { OrigemFiltro } from "./origem-filtro";
 import { SincronizarAsaas } from "@/components/sincronizar-asaas";
 import { SincronizarSoftruck } from "@/components/sincronizar-softruck";
+import { TrazerClientesSoftruck } from "@/components/trazer-clientes-softruck";
 
 export const metadata: Metadata = { title: "Clientes" };
 export const dynamic = "force-dynamic";
@@ -24,27 +25,34 @@ const FILTROS: { valor?: StatusCliente; label: string }[] = [
   { valor: "CANCELADO", label: "Cancelados" },
 ];
 
-export default async function ClientesPage({ searchParams }: { searchParams: Promise<{ busca?: string; status?: string; removidos?: string; pagina?: string; origem?: string }> }) {
-  const { busca = "", status, removidos, pagina = "1", origem } = await searchParams;
+export default async function ClientesPage({ searchParams }: { searchParams: Promise<{ busca?: string; status?: string; removidos?: string; pagina?: string; origem?: string; cobranca?: string }> }) {
+  const { busca = "", status, removidos, pagina = "1", origem, cobranca: cobrancaParam } = await searchParams;
+  const cobranca = (["ASAAS", "EXTERNA"] as const).find((x) => x === cobrancaParam);
   const verRemovidos = removidos === "1";
-  const filtros = { ...(busca && { busca }), ...(status && { status }), ...(verRemovidos && { removidos: "1" }), ...(origem && { origem }) };
+  const filtros = { ...(busca && { busca }), ...(status && { status }), ...(verRemovidos && { removidos: "1" }), ...(origem && { origem }), ...(cobranca && { cobranca }) };
   const qs = new URLSearchParams({ ...filtros, pagina });
   const eu = await usuarioLogado();
   const [r, erro] = await carregar(() =>
-    api<Pagina & { contagem: Partial<Record<StatusCliente, number>>; removidos: number; clientes: ClienteLista[] }>(`/clientes?${qs}`),
+    api<Pagina & { contagem: Partial<Record<StatusCliente, number>>; removidos: number; cobranca: Partial<Record<CobrancaCliente, number>>; clientes: ClienteLista[] }>(`/clientes?${qs}`),
   );
 
   const total = r ? Object.values(r.contagem).reduce((a, b) => a + (b ?? 0), 0) : 0;
   const link = (s?: string) => {
-    const p = new URLSearchParams({ ...(busca && { busca }), ...(s && { status: s }), ...(origem && { origem }) });
+    const p = new URLSearchParams({ ...(busca && { busca }), ...(s && { status: s }), ...(origem && { origem }), ...(cobranca && { cobranca }) });
     return `/clientes${p.size ? `?${p}` : ""}`;
   };
+  const linkCobranca = (x?: CobrancaCliente) => {
+    const p = new URLSearchParams({ ...(busca && { busca }), ...(status && { status }), ...(origem && { origem }), ...(x && { cobranca: x }) });
+    return `/clientes${p.size ? `?${p}` : ""}`;
+  };
+  const externos = r?.cobranca.EXTERNA ?? 0;
 
   return (
     <>
       <PageHeader titulo="Clientes" descricao="Cadastro sincronizado com o Asaas: clientes, assinaturas e cobranças.">
         <SincronizarAsaas admin={eu.perfil === "ADMIN"} />
         <SincronizarSoftruck admin={eu.perfil === "ADMIN"} />
+        <TrazerClientesSoftruck admin={eu.perfil === "ADMIN"} />
         <Button variant="outline" asChild>
           <Link href="/clientes/asaas"><EyeIcon aria-hidden="true" />Consultar no Asaas</Link>
         </Button>
@@ -60,8 +68,16 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           {status && <input type="hidden" name="status" value={status} />}
           {verRemovidos && <input type="hidden" name="removidos" value="1" />}
           {origem && <input type="hidden" name="origem" value={origem} />}
+          {cobranca && <input type="hidden" name="cobranca" value={cobranca} />}
         </form>
         <OrigemFiltro />
+        {(externos > 0 || cobranca) && (
+          <div role="group" aria-label="Filtrar por forma de cobrança" className="flex flex-wrap gap-2">
+            <FiltroPill href={linkCobranca()} ativo={!cobranca}>Toda cobrança</FiltroPill>
+            <FiltroPill href={linkCobranca("ASAAS")} ativo={cobranca === "ASAAS"}>Asaas · {r?.cobranca.ASAAS ?? 0}</FiltroPill>
+            <FiltroPill href={linkCobranca("EXTERNA")} ativo={cobranca === "EXTERNA"}>Externa · {externos}</FiltroPill>
+          </div>
+        )}
         <div role="group" aria-label="Filtrar por status" className="flex flex-wrap gap-2">
           {FILTROS.map((f) => {
             const n = f.valor ? r?.contagem[f.valor] ?? 0 : total;

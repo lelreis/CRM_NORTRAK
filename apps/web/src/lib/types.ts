@@ -26,12 +26,16 @@ export interface Dashboard {
   ultimosPagamentos: { id: string; cliente: string; valor: number; metodo: Metodo; pagaEm: string }[];
 }
 
+/** ASAAS = cobrado pelo Asaas · EXTERNA = paga por fora (status manual, fora dos números financeiros) */
+export type CobrancaCliente = "ASAAS" | "EXTERNA";
+
 export interface ClienteLista {
   id: string;
   nome: string;
   email: string;
   cpfCnpj: string | null;
   status: StatusCliente;
+  cobranca: CobrancaCliente;
   plano: string | null;
   produto: string | null;
   asaasCustomerId: string | null;
@@ -119,6 +123,7 @@ export interface MapeamentoLinha {
 export interface ClienteDetalhe extends ClienteCadastro {
   id: string;
   status: StatusCliente;
+  cobranca: CobrancaCliente;
   cidade: string | null;
   uf: string | null;
   asaasCustomerId: string | null;
@@ -367,4 +372,3 @@ export interface ImportacaoExtrato {
   concluidaEm: string | null;
   erro: string | null;
 }
-

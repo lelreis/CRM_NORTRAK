@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `cliente` ADD COLUMN `cobranca` ENUM('ASAAS', 'EXTERNA') NOT NULL DEFAULT 'ASAAS';

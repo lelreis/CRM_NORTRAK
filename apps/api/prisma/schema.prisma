@@ -23,6 +23,13 @@ enum StatusCliente {
   CANCELADO
 }
 
+// ASAAS = cobrado pelo Asaas (entra no MRR, inadimplência e faturamento)
+// EXTERNA = paga por fora (ex.: cliente da Softruck); status manual, fora dos números financeiros
+enum CobrancaCliente {
+  ASAAS
+  EXTERNA
+}
+
 enum MetodoPagamento {
   PIX
   CARTAO_CREDITO
@@ -91,6 +98,7 @@ model Cliente {
   // quem fez a venda (o vendedor não precisa ter login no CRM)
   vendedor        String?
   status          StatusCliente @default(AGUARDANDO_PAGAMENTO)
+  cobranca        CobrancaCliente @default(ASAAS)
   // plano é definido ao criar a assinatura; cliente pode existir sem plano
   planoId         String?
   plano           Plano?        @relation(fields: [planoId], references: [id])

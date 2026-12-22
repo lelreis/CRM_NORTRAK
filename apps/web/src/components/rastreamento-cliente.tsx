@@ -43,9 +43,9 @@ export function RastreamentoCliente({ clienteId }: { clienteId: string }) {
 
   return (
     <section>
-      <div className="mb-2.5 flex items-center justify-between gap-2">
+      <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h3 className="text-sm font-semibold">
-          Rastreamento · Softruck <span className="font-normal text-muted-foreground">({r.veiculos.length} veículo{r.veiculos.length === 1 ? "" : "s"})</span>
+          Rastreamento · Softruck <span className="whitespace-nowrap font-normal text-muted-foreground">({r.veiculos.length} veículo{r.veiculos.length === 1 ? "" : "s"})</span>
         </h3>
         {r.ultimaEm && <span className="text-xs text-muted-foreground">atualizado em {data(r.ultimaEm)}</span>}
       </div>

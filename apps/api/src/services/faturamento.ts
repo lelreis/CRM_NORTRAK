@@ -74,7 +74,7 @@ async function mrr() {
     prisma.assinatura.findMany({ where: { removida: false, situacao: "ACTIVE", cliente: { removidoEm: null } }, select: { valor: true, ciclo: true } }),
     prisma.assinatura.findMany({ where: { removida: false }, select: { clienteId: true }, distinct: ["clienteId"] }),
     prisma.cliente.findMany({
-      where: { status: { in: ["ATIVO", "INADIMPLENTE"] }, removidoEm: null },
+      where: { status: { in: ["ATIVO", "INADIMPLENTE"] }, removidoEm: null, cobranca: "ASAAS" },
       select: { id: true, plano: { select: { valor: true, periodicidade: true } } },
     }),
   ]);
