@@ -106,6 +106,9 @@ model Cliente {
   removidoEm      DateTime?
   cobrancas       Cobranca[]
   assinaturas     Assinatura[]
+  // cadastro na Softruck: pessoa física = usuário · empresa (CNPJ) = empresa
+  softruckUsuario SoftruckUsuario?
+  softruckEmpresa SoftruckEmpresa?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
@@ -330,4 +333,118 @@ model Despesa {
 
   @@index([data])
   @@index([categoria])
+}
+
+// ─── Softruck (rastreamento) ─────────────────────────────────────────────────
+// Cópia SOMENTE LEITURA do que existe na Softruck, atualizada pela importação
+// (npm run softruck:importar). O id é o mesmo da Softruck.
+// "removidoEm" = não veio mais na última importação.
+// A ligação com o cliente do CRM é pelo documento: CNPJ → empresa, CPF → usuário.
+
+model SoftruckEmpresa {
+  id          String    @id
+  nome        String
+  fantasia    String?
+  cnpj        String?
+  email       String?
+  // true = a empresa principal da conta (a própria empresa de rastreamento)
+  principal   Boolean   @default(false)
+  inativaEm   DateTime?
+  clienteId   String?   @unique
+  cliente     Cliente?  @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  vistoEm     DateTime
+  removidoEm  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([cnpj])
+}
+
+model SoftruckUsuario {
+  id          String    @id
+  nome        String
+  username    String?
+  email       String?
+  cpf         String?
+  telefone    String?
+  empresaId   String?
+  // inativo = sem acesso ao app
+  inativoEm   DateTime?
+  // só para pessoa física (usuários da empresa principal)
+  clienteId   String?   @unique
+  cliente     Cliente?  @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  vistoEm     DateTime
+  removidoEm  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([cpf])
+  @@index([empresaId])
+}
+
+model SoftruckVeiculo {
+  id          String    @id
+  placa       String?
+  marca       String?
+  modelo      String?
+  ano         String?
+  cor         String?
+  tipo        String?
+  empresaId   String?
+  inativoEm   DateTime?
+  vistoEm     DateTime
+  removidoEm  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([empresaId])
+  @@index([placa])
+}
+
+model SoftruckDispositivo {
+  id          String    @id
+  nome        String?
+  imei        String?
+  modeloId    String?
+  chipId      String?
+  empresaId   String?
+  // preenchido pelas ligações veículo ↔ dispositivo
+  veiculoId   String?
+  // rastreador principal do veículo (is_main_device)
+  principal   Boolean   @default(false)
+  vistoEm     DateTime
+  removidoEm  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([imei])
+  @@index([veiculoId])
+  @@index([chipId])
+}
+
+// Quem tem acesso a cada veículo no app (ligações veículo ↔ usuário).
+model SoftruckVeiculoUsuario {
+  veiculoId   String
+  usuarioId   String
+
+  @@id([veiculoId, usuarioId])
+  @@index([usuarioId])
+}
+
+// A senha da APN NÃO é guardada (dado sensível que o CRM não usa).
+model SoftruckChip {
+  id          String    @id
+  serial      String?
+  numero      String?
+  operadora   String?
+  provedor    String?
+  apn         String?
+  empresaId   String?
+  arquivadoEm DateTime?
+  vistoEm     DateTime
+  removidoEm  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([serial])
 }

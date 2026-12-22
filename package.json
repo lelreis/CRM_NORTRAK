@@ -9,6 +9,8 @@
     "db:migrate": "npm run db:migrate -w apps/api --",
     "db:deploy": "npm run db:deploy -w apps/api",
     "admin:criar": "npm run admin:criar -w apps/api --",
+    "softruck:testar": "npm run softruck:testar -w apps/api",
+    "softruck:importar": "npm run softruck:importar -w apps/api",
     "build": "npm run build -w apps/api && npm run build -w apps/web",
     "db:studio": "npm run db:studio -w apps/api",
     "dev:api": "npm run dev -w apps/api",

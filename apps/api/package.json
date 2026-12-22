@@ -12,7 +12,9 @@
     "db:studio": "node scripts/prisma.mjs studio",
     "postinstall": "node scripts/prisma.mjs generate",
     "db:deploy": "node scripts/prisma.mjs migrate deploy",
-    "admin:criar": "tsx scripts/criar-admin.ts"
+    "admin:criar": "tsx scripts/criar-admin.ts",
+    "softruck:testar": "tsx scripts/testar-softruck.ts",
+    "softruck:importar": "tsx scripts/importar-softruck.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
