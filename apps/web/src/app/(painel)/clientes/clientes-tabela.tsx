@@ -313,7 +313,7 @@ function FichaCliente({ id, perfil, alterado, fechar }: { id: string; perfil: Pe
         {c.observacoes && <div className="col-span-2"><dt className="text-xs text-muted-foreground">Observações</dt><dd className="whitespace-pre-line text-sm">{c.observacoes}</dd></div>}
       </dl>
 
-      <RastreamentoCliente clienteId={c.id} />
+      <RastreamentoCliente clienteId={c.id} admin={admin} status={c.status} alterado={alterado} />
 
       <section>
         <div className="mb-2.5 flex items-center justify-between gap-2">

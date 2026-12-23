@@ -13,6 +13,7 @@ import { OrigemFiltro } from "./origem-filtro";
 import { SincronizarAsaas } from "@/components/sincronizar-asaas";
 import { SincronizarSoftruck } from "@/components/sincronizar-softruck";
 import { TrazerClientesSoftruck } from "@/components/trazer-clientes-softruck";
+import { PendenciasAcessoApp } from "@/components/acesso-app";
 
 export const metadata: Metadata = { title: "Clientes" };
 export const dynamic = "force-dynamic";
@@ -95,6 +96,8 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           )}
         </div>
       </div>
+
+      <PendenciasAcessoApp admin={eu.perfil === "ADMIN"} />
 
       {erro || !r ? (
         <ErroApi mensagem={erro ?? ""} />

@@ -62,7 +62,7 @@ app.setErrorHandler((err: Error & { statusCode?: number; erro?: string }, req, r
   // Recusa do provedor (ex.: Asaas): 422 se rejeitou os dados, 502 se falhou/indisponível
   if (err instanceof IntegracaoError) {
     req.log.warn({ provedor: err.provedor, status: err.status, msg: err.message }, "integração recusou");
-    const nome = err.provedor === "asaas" ? "Asaas" : err.provedor;
+    const nome = err.provedor === "asaas" ? "Asaas" : err.provedor === "softruck" ? "Softruck" : err.provedor;
     const status = err.status >= 400 && err.status < 500 && err.status !== 401 ? 422 : 502;
     return reply.code(status).send({ erro: `${nome}: ${err.message}`, codigo: "INTEGRACAO" });
   }

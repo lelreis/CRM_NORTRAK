@@ -194,6 +194,15 @@ export class SoftruckClient {
     return this.request<T>("GET", `/v2/vehicles/${encodeURIComponent(veiculoId)}/associations/${tipo}`);
   }
 
+  /**
+   * Ativa ou inativa o ACESSO AO APP de um usuário (só o login; o rastreamento continua).
+   * Única escrita que o CRM faz na Softruck. Sempre manual, com confirmação na tela.
+   * Empresas NÃO são inativadas por aqui: isso pode afetar veículos e rastreamento.
+   */
+  alterarAcessoUsuario(usuarioId: string, situacao: "active" | "inactive") {
+    return this.request<unknown>("PATCH", `/v2/users/${encodeURIComponent(usuarioId)}/status/${situacao}`);
+  }
+
   /** Perfis de usuário da conta (ex.: cliente final, administrador). */
   perfis<T = unknown>() {
     return this.request<T>("GET", "/v2/users/roles");

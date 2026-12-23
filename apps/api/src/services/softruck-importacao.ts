@@ -172,7 +172,8 @@ export async function importarSoftruck(aviso?: (m: string) => void) {
   const naoVisto = { vistoEm: { lt: inicio }, removidoEm: null };
   const removidos = {
     empresas: (await prisma.softruckEmpresa.updateMany({ where: naoVisto, data: { removidoEm: inicio } })).count,
-    usuarios: (await prisma.softruckUsuario.updateMany({ where: naoVisto, data: { removidoEm: inicio } })).count,
+    // usuário com acesso inativado pode não vir na listagem da Softruck: não conta como removido
+    usuarios: (await prisma.softruckUsuario.updateMany({ where: { ...naoVisto, inativoEm: null }, data: { removidoEm: inicio } })).count,
     veiculos: (await prisma.softruckVeiculo.updateMany({ where: naoVisto, data: { removidoEm: inicio } })).count,
     dispositivos: (await prisma.softruckDispositivo.updateMany({ where: naoVisto, data: { removidoEm: inicio } })).count,
     chips: (await prisma.softruckChip.updateMany({ where: naoVisto, data: { removidoEm: inicio } })).count,

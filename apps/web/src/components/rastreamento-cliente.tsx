@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CarIcon, CpuIcon, SmartphoneIcon, UsersIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { data } from "@/lib/format";
+import type { StatusCliente } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
+import { AcessoAppBotao } from "@/components/acesso-app";
 
 type Rastreamento = {
   ativo: boolean;
@@ -22,20 +24,21 @@ type Rastreamento = {
     usuarios: string[];
   }[];
   usuarios: { id: string; nome: string; login: string | null; ativo: boolean }[];
+  acesso?: { total: number; ativos: number };
 };
 
 /** Seção "Rastreamento · Softruck" da ficha do cliente. Só mostra; nada é enviado à Softruck. */
-export function RastreamentoCliente({ clienteId }: { clienteId: string }) {
+export function RastreamentoCliente({ clienteId, admin = false, status, alterado }: { clienteId: string; admin?: boolean; status?: StatusCliente; alterado?: () => void }) {
   const [r, setR] = useState<Rastreamento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
-    setR(null);
+  const carregar = useCallback(() => {
     setErro(null);
     api<Rastreamento>(`/clientes/${clienteId}/rastreamento`)
       .then(setR)
       .catch((e) => setErro(e instanceof Error ? e.message : "Erro ao carregar o rastreamento"));
   }, [clienteId]);
+  useEffect(() => { setR(null); carregar(); }, [carregar]);
 
   if (erro) return <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{erro}</p>;
   if (!r) return <p className="text-sm text-muted-foreground">Carregando rastreamento…</p>;
@@ -61,6 +64,30 @@ export function RastreamentoCliente({ clienteId }: { clienteId: string }) {
               {r.tipo === "empresa" ? "Empresa" : "Usuário"} na Softruck: <span className="font-medium text-foreground">{r.conta.nome}</span>
               {r.conta.inativoEm && <Badge variant="destructive">inativo desde {data(r.conta.inativoEm)}</Badge>}
             </p>
+          )}
+
+          {r.acesso && r.acesso.total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background px-3.5 py-2.5 text-sm">
+              <span>
+                Acesso ao app:{" "}
+                {r.acesso.ativos === r.acesso.total ? (
+                  <Badge variant="success">liberado</Badge>
+                ) : r.acesso.ativos === 0 ? (
+                  <Badge variant="destructive">inativado</Badge>
+                ) : (
+                  <Badge variant="warning">{r.acesso.ativos} de {r.acesso.total} usuários ativos</Badge>
+                )}
+              </span>
+              {admin && (
+                <AcessoAppBotao
+                  clienteId={clienteId}
+                  acao={r.acesso.ativos > 0 ? "inativar" : "reativar"}
+                  usuarios={r.acesso.ativos > 0 ? r.acesso.ativos : r.acesso.total}
+                  inadimplente={status === "INADIMPLENTE"}
+                  feito={() => { carregar(); alterado?.(); }}
+                />
+              )}
+            </div>
           )}
 
           {r.veiculos.length === 0 ? (
